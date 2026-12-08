@@ -1,16 +1,29 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// TIDELIGHT — The Abyss Table. A 2D top-down pinball machine laid out as a
+// bioluminescent reef trench: the playfield is one vertical descent, sunlit
+// shallows at the top, twilight in the middle, and midnight blue falling away to
+// near-black at the flippers. Lit inserts glow cyan and mint; unlit ones sit deep
+// navy, so the table reads as light receding with depth. Original names, one
+// machine, no licensed theme.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// A run is a four-zone depth ladder rather than a single score chase. SHALLOWS,
+// TWILIGHT, MIDNIGHT and ABYSS each ask one concrete quest — light the top lanes,
+// drop the A-B-Y-S-S bank, ride the SPIRAL twice, lock three pearls — and each
+// pays its own reward, so the HUD's "DEPTH n/4 — NAME" is a branching map of what
+// to shoot next, not a progress bar. The PEARL locks feed BLOOM multiball and arm
+// the PEARL JACKPOT, and the CURRENT orbit carries the multiplier upward.
+//
+// The proof panel is the table's audit sheet. P dims the playfield and lays out
+// the live score and rank, the multiplier and depth ladders, per-shot collision
+// counts, the endurance numbers, the high-score roster with this run inserted
+// where it ranks, and the end-of-ball bonus arithmetic written out step by step —
+// the whole run checkable at a glance.
+//
+// This file is the entrypoint, not the game. It copies game/ (index.html and its
+// ES modules, plain static files a desktop browser loads offline) and
+// screenshots/ into /output, then writes /output/dossier.json with the vendored
+// make.fun library; a dossier it refuses is reported on stderr and exits 1.
+// Serve locally with `node serve.ts` at http://localhost:8080, or outside the
+// grader point MAKEFUN_OUTPUT_DIR at a local directory, such as out/.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
