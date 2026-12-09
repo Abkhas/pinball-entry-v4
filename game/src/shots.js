@@ -2,7 +2,9 @@
 // built from the live game objects — the same scoring, mode, target and ball
 // state the player sees — so a screenshot is a real render of a real board, not
 // a painted mock-up.  Numbers follow one saved game: 96,300 BALL 1 → 271,000
-// BALL 2 → 468,000 BALL 2 → 769,500 BALL 3, multiplier ×2 then ×3.
+// BALL 2 → 468,000 BALL 2 → 769,500 BALL 3, multiplier ×2 then ×3.  The first
+// bloom opens the CROWN bank before the aim frame; one shard is banked by the
+// proof frame and two by the second bloom.
 
 import { C, SPIRAL_MOUTH } from './table-geometry.js';
 import { createBall } from './ball.js';
@@ -38,6 +40,20 @@ function prepare(game, { score, ballNumber, multiplier, zone, locks = 0 }) {
 
 function stats(game, values) {
   Object.assign(game.stats, values);
+}
+
+function crownBank(game, claimed, lit = true) {
+  game.modes.crownLit = lit;
+  game.modes.crownShards = claimed;
+  game.modes.crownComplete = claimed >= 3;
+  game.modes.crownRun = false;
+  game.modes.crownFlash = claimed > 0 ? 0.7 : 0;
+  game.targets.crown.forEach((c, i) => {
+    c.claimed = i < claimed;
+    c.flash = i === claimed - 1 ? 0.8 : 0;
+    c.cooldown = 0;
+  });
+  game.stats.crown = claimed;
 }
 
 function addBall(game, { x, y, vx = 0, vy = 0, trail = [] }) {
@@ -92,10 +108,12 @@ function cover(game) {
 }
 
 function aim(game) {
-  prepare(game, { score: 271000, ballNumber: 2, multiplier: 3, zone: 1, locks: 1 });
+  prepare(game, { score: 271000, ballNumber: 2, multiplier: 3, zone: 4 });
+  crownBank(game, 0);
 
-  // Ball just off the left paddle, climbing toward the lit CURRENT mouth. The
-  // paddle is caught mid-snap so the motion arc and the trail agree.
+  // The first bloom has already run: depth 5 is open and all three CROWN shards
+  // are live.  The ball is just off the left paddle, climbing toward the lit
+  // CURRENT mouth; the paddle is caught mid-snap so the arc and trail agree.
   addBall(game, {
     x: 560,
     y: 608,
@@ -116,12 +134,12 @@ function aim(game) {
   game.ballSave.timer = 6.4;
   game.plunger.skillLit = true;
 
-  popup(game, '+5,000', 610, 624, C.gold, 0.24);
   return game;
 }
 
 function proof(game) {
-  prepare(game, { score: 468000, ballNumber: 2, multiplier: 3, zone: 1, locks: 1 });
+  prepare(game, { score: 468000, ballNumber: 2, multiplier: 3, zone: 4 });
+  crownBank(game, 1);
 
   stats(game, {
     jellies: 24,
@@ -136,6 +154,7 @@ function proof(game) {
     maxCombo: 11,
     longestBall: 84.2,
     ballTime: 84.2,
+    crown: 1,
   });
   game.targets.bank.forEach((t, i) => { t.down = i < 3; });
   game.targets.rollovers[0].lit = true;
@@ -148,7 +167,8 @@ function proof(game) {
 }
 
 function bloom(game) {
-  prepare(game, { score: 769500, ballNumber: 3, multiplier: 3, zone: 3, locks: 2 });
+  prepare(game, { score: 769500, ballNumber: 3, multiplier: 3, zone: 4 });
+  crownBank(game, 2);
 
   stats(game, {
     jellies: 10,
@@ -163,12 +183,15 @@ function bloom(game) {
     maxCombo: 13,
     longestBall: 112.6,
     ballTime: 63.4,
+    crown: 2,
   });
   game.targets.bank.forEach((t) => { t.down = true; });
 
+  // Second bloom on the same saved game: two CROWN shards are already banked.
   // Start the real multiball, then place its two balls where the frame needs
   // them: one dropping into the drain, one crossing the upper table.
   game.modes.startBloom(game);
+  crownBank(game, 2);
   game.scoring.popups.length = 0;
   game.modes.bloomTimer = 8.4;
   game.modes.locks = 3;

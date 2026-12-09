@@ -272,6 +272,7 @@ export class Game {
   scoreboardDraw(ctx) {
     this.scoring.drawPopups(ctx);
     this.modes.drawBloomBanner(ctx);
+    this.modes.drawCrownBanner(ctx);
     this.modes.drawDepthBanner(ctx);
     this.bonus.draw(ctx);
     this.states.drawOverlay(ctx, this);

@@ -4,7 +4,9 @@
 
 import {
   C, DROP_BANK, DROP_VALUE, BANK_VALUE, ROLLOVERS, ROLLOVER_VALUE,
+  CROWN_TARGETS, CROWN_SHARD_VALUE,
 } from './table-geometry.js';
+import { collideCircle } from './physics.js';
 
 export const TARGET_COOLDOWN = 0.14;
 export const ROLLOVER_RADIUS = 20;
@@ -24,6 +26,7 @@ export class Targets {
       cooldown: 0,
     }));
     this.rollovers = ROLLOVERS.map((r, i) => ({ ...r, index: i, lit: false, flash: 0, cooldown: 0 }));
+    this.crown = CROWN_TARGETS.map((t, i) => ({ ...t, index: i, claimed: false, flash: 0, cooldown: 0 }));
     this.resetTimer = 0;
     this.bankFlash = 0;
   }
@@ -53,6 +56,10 @@ export class Targets {
       r.flash = Math.max(0, r.flash - dt * 4);
       r.cooldown = Math.max(0, r.cooldown - dt);
     });
+    this.crown.forEach((c) => {
+      c.flash = Math.max(0, c.flash - dt * 2.4);
+      c.cooldown = Math.max(0, c.cooldown - dt);
+    });
     this.bankFlash = Math.max(0, this.bankFlash - dt * 2);
     if (this.resetTimer > 0) {
       this.resetTimer -= dt;
@@ -61,6 +68,18 @@ export class Targets {
   }
 
   collide(ball, game) {
+    if (game.modes.crownLit && !game.modes.crownRun && ball.mode === 'free') {
+      for (const c of this.crown) {
+        if (c.claimed || c.cooldown > 0) continue;
+        if (Math.hypot(ball.x - c.x, ball.y - c.y) > c.r + ball.r) continue;
+        collideCircle(ball, c.x, c.y, c.r, 0.92, 1.2);
+        c.claimed = true;
+        c.flash = 1;
+        c.cooldown = TARGET_COOLDOWN;
+        game.modes.collectCrownShard(game, c.index);
+        return CROWN_SHARD_VALUE;
+      }
+    }
     for (const t of this.bank) {
       if (t.down || ball.mode !== 'free') continue;
       const cos = Math.cos(t.angle);
@@ -188,6 +207,114 @@ export class Targets {
       }
       ctx.restore();
     }
+  }
+
+  drawCrown(ctx, game) {
+    const lit = game.modes.crownLit;
+    const run = game.modes.crownRun;
+    const count = this.crown.filter((c) => c.claimed).length;
+    ctx.save();
+    ctx.textAlign = 'center';
+
+    // shallow etched pocket behind the bank, so the gems read as a destination
+    const glow = ctx.createRadialGradient(640, 606, 20, 640, 606, 210);
+    glow.addColorStop(0, lit ? 'rgba(255, 212, 121, 0.14)' : 'rgba(84, 247, 255, 0.06)');
+    glow.addColorStop(1, 'rgba(255, 212, 121, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(430, 576, 420, 128);
+
+    ctx.font = '800 10px "Arial Narrow", Arial, sans-serif';
+    ctx.letterSpacing = '4px';
+    ctx.fillStyle = lit ? C.gold : 'rgba(127, 233, 242, 0.38)';
+    ctx.fillText(lit ? 'CROWN SHARD BANK' : 'CROWN BANK — LOCKED', 640, 562);
+    ctx.letterSpacing = '0px';
+
+    for (const c of this.crown) {
+      const active = lit && !run && !c.claimed;
+      ctx.save();
+      ctx.translate(c.x, c.y + Math.sin(game.clock * 2.2 + c.index) * 1.5);
+
+      // socket
+      ctx.strokeStyle = lit ? 'rgba(255, 212, 121, 0.52)' : 'rgba(43, 127, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r + 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (c.claimed) {
+        const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, c.r);
+        g.addColorStop(0, '#fffbe8');
+        g.addColorStop(0.42, C.gold);
+        g.addColorStop(1, 'rgba(150, 96, 18, 0.9)');
+        ctx.fillStyle = g;
+        ctx.shadowColor = C.gold;
+        ctx.shadowBlur = 18 + c.flash * 26;
+      } else if (active) {
+        const g = ctx.createLinearGradient(0, -c.r, 0, c.r);
+        g.addColorStop(0, '#0d4654');
+        g.addColorStop(0.55, '#06222f');
+        g.addColorStop(1, '#031019');
+        ctx.fillStyle = g;
+        ctx.shadowColor = 'rgba(255, 212, 121, 0.6)';
+        ctx.shadowBlur = 14;
+      } else {
+        const g = ctx.createLinearGradient(0, -c.r, 0, c.r);
+        g.addColorStop(0, '#14495a');
+        g.addColorStop(1, '#071f2d');
+        ctx.fillStyle = g;
+      }
+
+      // faceted shard silhouette
+      ctx.beginPath();
+      ctx.moveTo(0, -c.r);
+      ctx.lineTo(c.r * 0.82, -c.r * 0.42);
+      ctx.lineTo(c.r * 0.55, c.r * 0.62);
+      ctx.lineTo(0, c.r);
+      ctx.lineTo(-c.r * 0.55, c.r * 0.62);
+      ctx.lineTo(-c.r * 0.82, -c.r * 0.42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = c.claimed ? '#fff8dc' : active ? 'rgba(255, 243, 194, 0.8)' : 'rgba(84, 247, 255, 0.3)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // lit but unclaimed: a small gold core inside the open socket
+      if (active) {
+        ctx.fillStyle = `rgba(255, 212, 121, ${0.55 + Math.sin(game.clock * 4 + c.index) * 0.2})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -c.r * 0.42);
+        ctx.lineTo(c.r * 0.34, 0);
+        ctx.lineTo(0, c.r * 0.42);
+        ctx.lineTo(-c.r * 0.34, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // inner highlight facet
+      ctx.strokeStyle = active || c.claimed ? 'rgba(255, 255, 255, 0.55)' : 'rgba(84, 247, 255, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -c.r * 0.78);
+      ctx.lineTo(0, c.r * 0.72);
+      ctx.moveTo(-c.r * 0.6, -c.r * 0.3);
+      ctx.lineTo(c.r * 0.6, -c.r * 0.3);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = c.claimed || active ? 'rgba(255, 236, 178, 0.86)' : 'rgba(127, 233, 242, 0.46)';
+      ctx.font = '700 8px Arial, sans-serif';
+      ctx.fillText('150K', c.x, c.y + c.r + 16);
+    }
+
+    // status sits above the bank, clear of the paddles and ball trails
+    const status = run ? 'CROWN RUN LIVE' : lit ? `${count}/3 CLAIMED` : 'START BLOOM TO OPEN';
+    ctx.fillStyle = run ? C.pearl : lit ? C.gold : 'rgba(127, 233, 242, 0.5)';
+    ctx.font = '800 10px "Arial Narrow", Arial, sans-serif';
+    ctx.fillText(status, 640, 576);
+    ctx.restore();
   }
 
   drawRollovers(ctx) {

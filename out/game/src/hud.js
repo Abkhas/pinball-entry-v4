@@ -13,7 +13,7 @@ const ROSTER = [
   { name: 'KAI', score: 1650000 },
   { name: 'NERI', score: 640000 },
   { name: 'ODA', score: 310000 },
-  { name: 'RHEA', score: 96300 },
+  { name: 'RHEA', score: 96000 },
 ];
 
 const ORDINALS = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
@@ -30,11 +30,16 @@ export class Hud {
     rows.push({ name: 'YOU', score: Math.round(score), you: true });
     rows.sort((a, b) => b.score - a.score || (a.you ? 1 : -1));
     const youIndex = rows.findIndex((r) => r.you);
-    this.lastTable = rows;
-    this.rankText = youIndex === 0
-      ? '1ST — TABLE LEADER'
-      : `${ORDINALS[youIndex]} — CHASING ${ORDINALS[youIndex - 1]}`;
-    return rows;
+    const top = rows.slice(0, 5);
+    this.lastTable = top;
+    if (youIndex > 4) {
+      this.rankText = `6TH — ${formatScore(rows[4].score)} TO ENTER`;
+    } else {
+      this.rankText = youIndex === 0
+        ? '1ST — TABLE LEADER'
+        : `${ORDINALS[youIndex]} — CHASING ${ORDINALS[youIndex - 1]}`;
+    }
+    return top;
   }
 
   update(dt) {
@@ -143,12 +148,12 @@ export class Hud {
     this.label(ctx, 'DEPTH', x + 16, 300);
     ctx.fillStyle = C.cyan;
     ctx.font = '800 21px "Arial Narrow", Arial, sans-serif';
-    ctx.fillText(`DEPTH ${game.modes.zoneIndex + 1}/4`, x + 72, 301);
+    ctx.fillText(`DEPTH ${game.modes.zoneIndex + 1}/5`, x + 72, 301);
     ctx.fillStyle = C.mint;
     ctx.font = '800 15px "Arial Narrow", Arial, sans-serif';
     ctx.fillText(`— ${game.modes.zone.name}`, x + 72, 321);
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       const yy = 342 + i * 22;
       const active = i === game.modes.zoneIndex;
       const passed = i < game.modes.zoneIndex;
@@ -172,7 +177,7 @@ export class Hud {
     }
 
     // zone quest card
-    const qy = 438;
+    const qy = 452;
     ctx.fillStyle = 'rgba(8, 44, 60, 0.5)';
     ctx.strokeStyle = 'rgba(84, 247, 255, 0.28)';
     ctx.lineWidth = 1;
@@ -207,7 +212,7 @@ export class Hud {
     ctx.fillStyle = 'rgba(141, 255, 198, 0.72)';
     ctx.font = '600 7.5px "Arial Narrow", Arial, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(game.modes.zone.reward.split(' · ').join('  ·  '), x + w - 24, qy + 72);
+    ctx.fillText(game.modes.hudReward.split(' · ').join('  ·  '), x + w - 24, qy + 72);
     ctx.textAlign = 'left';
 
     this.rule(ctx, x + 16, 540, w - 32);
@@ -273,12 +278,49 @@ export class Hud {
     });
     ctx.fillStyle = C.cyan;
     ctx.font = '800 9px "Arial Narrow", Arial, sans-serif';
-    ctx.fillText(this.rankText, x + 16, 312);
-    this.rule(ctx, x + 16, 324, w - 32);
+    ctx.fillText(this.rankText, x + 16, 276);
+    this.rule(ctx, x + 16, 288, w - 32);
 
-    this.label(ctx, 'PEARL LOCKS', x + 16, 344, C.gold);
+    // fifth rung, always on the deck: rank, three shard pips, live status
+    this.label(ctx, 'CROWN BANK', x + 16, 306, C.gold);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = game.modes.crownLit ? C.gold : 'rgba(255, 212, 121, 0.55)';
+    ctx.font = '800 9px "Arial Narrow", Arial, sans-serif';
+    ctx.fillText('DEPTH 5/5', x + w - 16, 306);
+    ctx.textAlign = 'left';
     for (let i = 0; i < 3; i++) {
-      const yy = 360;
+      const xx = x + 24 + i * 22;
+      const claimed = i < game.modes.crownShards;
+      ctx.save();
+      ctx.translate(xx, 320);
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(6, -2);
+      ctx.lineTo(3, 6);
+      ctx.lineTo(-3, 6);
+      ctx.lineTo(-6, -2);
+      ctx.closePath();
+      ctx.fillStyle = claimed ? C.gold : 'rgba(4, 22, 36, 0.95)';
+      ctx.fill();
+      ctx.strokeStyle = claimed ? '#fff3c2' : game.modes.crownLit ? 'rgba(255, 212, 121, 0.8)' : 'rgba(43, 127, 147, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = game.modes.crownRun ? C.pearl : game.modes.crownLit ? C.gold : 'rgba(234, 255, 255, 0.45)';
+    ctx.font = '700 8px Arial, sans-serif';
+    ctx.fillText(
+      game.modes.crownRun ? `CROWN RUN ×5 — ${game.modes.crownTimer.toFixed(1)}s`
+        : game.modes.crownComplete ? 'CROWN CLAIMED — JACKPOT PAID'
+          : game.modes.crownLit ? `${game.modes.crownShards}/3 CLAIMED — 150K EACH`
+            : 'LOCKED — FINISH DEPTH 4',
+      x + 88, 323,
+    );
+    this.rule(ctx, x + 16, 338, w - 32);
+
+    this.label(ctx, 'PEARL LOCKS', x + 16, 358, C.gold);
+    for (let i = 0; i < 3; i++) {
+      const yy = 374;
       const xx = x + 22 + i * 22;
       ctx.beginPath();
       ctx.arc(xx, yy, 7, 0, Math.PI * 2);
@@ -297,32 +339,32 @@ export class Hud {
     }
     ctx.fillStyle = C.pearl;
     ctx.font = '800 13px "Arial Narrow", Arial, sans-serif';
-    ctx.fillText(`LOCK ${game.modes.locks}/3`, x + 92, 365);
+    ctx.fillText(`LOCK ${game.modes.locks}/3`, x + 92, 379);
     const jackpot = game.modes.bloom && game.modes.jackpotLit;
     ctx.fillStyle = jackpot || game.modes.pearlLit ? C.gold : 'rgba(234, 255, 255, 0.45)';
     ctx.font = '700 8px Arial, sans-serif';
-    ctx.fillText(jackpot ? 'JACKPOT ×5 — RIDE THE SPIRAL' : game.modes.pearlLit ? 'PEARL LIT — SHOOT CURRENT' : 'PEARL DARK', x + 16, 383);
+    ctx.fillText(jackpot ? 'JACKPOT ×5 — RIDE THE SPIRAL' : game.modes.pearlLit ? 'PEARL LIT — SHOOT CURRENT' : 'PEARL DARK', x + 16, 395);
 
-    this.label(ctx, 'BLOOM FEED', x + 16, 401, C.green);
+    this.label(ctx, 'BLOOM FEED', x + 16, 412, C.green);
     ctx.fillStyle = 'rgba(2, 12, 22, 0.9)';
-    ctx.fillRect(x + 16, 410, w - 32, 9);
+    ctx.fillRect(x + 16, 421, w - 32, 9);
     const bloomG = ctx.createLinearGradient(x + 16, 0, x + w - 16, 0);
     bloomG.addColorStop(0, C.teal);
     bloomG.addColorStop(1, C.green);
     ctx.fillStyle = bloomG;
-    ctx.fillRect(x + 16, 410, (w - 32) * (game.modes.bloom ? 1 : game.modes.bloomMeter / 100), 9);
+    ctx.fillRect(x + 16, 421, (w - 32) * (game.modes.bloom ? 1 : game.modes.bloomMeter / 100), 9);
     ctx.strokeStyle = 'rgba(43, 127, 147, 0.6)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(x + 16, 410, w - 32, 9);
+    ctx.strokeRect(x + 16, 421, w - 32, 9);
     ctx.fillStyle = 'rgba(234, 255, 255, 0.35)';
     ctx.font = '600 8px Arial, sans-serif';
-    ctx.fillText(game.modes.bloom ? 'BLOOM MULTIBALL LIVE' : 'JELLY HITS FEED THE PEARL', x + 16, 431);
+    ctx.fillText(game.modes.bloom ? 'BLOOM MULTIBALL LIVE' : 'JELLY HITS FEED THE PEARL', x + 16, 442);
 
-    this.label(ctx, 'MULTIPLIER LADDER', x + 16, 452, C.gold);
+    this.label(ctx, 'MULTIPLIER LADDER', x + 16, 460, C.gold);
     for (let i = 0; i < 4; i++) {
       const val = i + 2;
       const bx = x + 16 + i * 48;
-      const by = 462;
+      const by = 470;
       const current = game.scoring.multiplier === val;
       ctx.fillStyle = current ? C.gold : 'rgba(4, 22, 36, 0.95)';
       ctx.strokeStyle = current ? C.gold : val < game.scoring.multiplier ? 'rgba(84, 247, 255, 0.65)' : 'rgba(43, 127, 147, 0.6)';
@@ -339,10 +381,10 @@ export class Hud {
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cyan;
     ctx.font = '700 8px Arial, sans-serif';
-    ctx.fillText(`CURRENT ×${game.scoring.multiplier}${game.scoring.multiplier >= 5 ? ' — MAX' : ''}`, x + 16, 502);
+    ctx.fillText(`CURRENT ×${game.scoring.multiplier}${game.scoring.multiplier >= 5 ? ' — MAX' : ''}`, x + 16, 510);
 
-    this.label(ctx, 'BALL SAVE', x + 16, 522, C.mint);
-    game.ballSave.drawBadge(ctx, x + w / 2, 536);
+    this.label(ctx, 'BALL SAVE', x + 16, 524, C.mint);
+    game.ballSave.drawBadge(ctx, x + w / 2, 538);
 
     this.label(ctx, 'TILT', x + 16, 612, 'rgba(255, 138, 122, 0.7)');
     ctx.fillStyle = 'rgba(255, 138, 122, 0.75)';

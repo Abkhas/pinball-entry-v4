@@ -5,18 +5,21 @@
 // navy, so the table reads as light receding with depth. Original names, one
 // machine, no licensed theme.
 //
-// A run is a four-zone depth ladder rather than a single score chase. SHALLOWS,
-// TWILIGHT, MIDNIGHT and ABYSS each ask one concrete quest — light the top lanes,
-// drop the A-B-Y-S-S bank, ride the SPIRAL twice, lock three pearls — and each
-// pays its own reward, so the HUD's "DEPTH n/4 — NAME" is a branching map of what
-// to shoot next, not a progress bar. The PEARL locks feed BLOOM multiball and arm
-// the PEARL JACKPOT, and the CURRENT orbit carries the multiplier upward.
+// A run is a five-zone depth ladder rather than a single score chase. SHALLOWS,
+// TWILIGHT, MIDNIGHT, ABYSS and CROWN each ask one concrete quest — light the top
+// lanes, drop the A-B-Y-S-S bank, ride the SPIRAL twice, lock three pearls, then
+// break the three CROWN shards BLOOM unlocks — and each pays its own reward, so
+// the HUD's "DEPTH n/5 — NAME" is a branching map of what to shoot next, not a
+// progress bar. The PEARL locks feed BLOOM multiball and arm the PEARL JACKPOT;
+// the CROWN shards pay 150,000 each and their complete set pays the 750,000 CROWN
+// JACKPOT; the CURRENT orbit carries the multiplier upward.
 //
 // The proof panel is the table's audit sheet. P dims the playfield and lays out
 // the live score and rank, the multiplier and depth ladders, per-shot collision
-// counts, the endurance numbers, the high-score roster with this run inserted
-// where it ranks, and the end-of-ball bonus arithmetic written out step by step —
-// the whole run checkable at a glance.
+// counts, the endurance numbers, the CROWN arithmetic (3 × 150,000 + 750,000 =
+// 1,200,000) and the crown shards banked, the high-score roster with this run
+// inserted where it ranks, and the end-of-ball bonus arithmetic written out step
+// by step — the whole run checkable at a glance.
 //
 // This file is the entrypoint, not the game. It copies game/ (index.html and its
 // ES modules, plain static files a desktop browser loads offline) and

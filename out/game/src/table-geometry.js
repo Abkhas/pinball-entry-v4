@@ -118,6 +118,19 @@ export const JACKPOT_BASE = 250000;
 export const LOCK_VALUE = 15000;
 export const ZONE_VALUE = 20000;
 
+// The fifth rung: three crown shards across the lower table, directly above the
+// paddles.  They are solid only while the CROWN bank is lit, so the early table
+// plays exactly as before and the last zone adds a real centre-shot target.
+export const CROWN_TARGETS = [
+  { x: 500, y: 606, r: 16 },
+  { x: 640, y: 606, r: 16 },
+  { x: 780, y: 606, r: 16 },
+];
+export const CROWN_SHARD_VALUE = 150000;
+export const CROWN_JACKPOT = 750000;
+export const CROWN_TIME = 18;
+export const CROWN_MAX_MULT = 5;
+
 export const PLUNGER = {
   x: 966, y: 700, laneLeft: 930, laneRight: 1002,
   top: 158, floor: 708, minLaunch: 520, maxLaunch: 1480,
@@ -128,9 +141,10 @@ export const INLANES = [{ x: 542, y: 690 }, { x: 738, y: 690 }];
 
 export const ZONE_BANDS = [
   { y0: 58, y1: 230, name: 'SHALLOWS', tint: '#0b6f7c' },
-  { y0: 230, y1: 400, name: 'TWILIGHT', tint: '#0a5268' },
-  { y0: 400, y1: 580, name: 'MIDNIGHT', tint: '#07374f' },
-  { y0: 580, y1: 752, name: 'ABYSS', tint: '#041f33' },
+  { y0: 230, y1: 396, name: 'TWILIGHT', tint: '#0a5268' },
+  { y0: 396, y1: 520, name: 'MIDNIGHT', tint: '#07374f' },
+  { y0: 520, y1: 596, name: 'ABYSS', tint: '#041f33' },
+  { y0: 596, y1: 752, name: 'CROWN', tint: '#123c48' },
 ];
 
 export const DECK = { left: 18, leftW: 225, right: 1037, rightW: 225 };

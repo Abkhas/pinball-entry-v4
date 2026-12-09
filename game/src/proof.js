@@ -15,7 +15,7 @@ const ROSTER = [
   { name: 'KAI', score: 1650000 },
   { name: 'NERI', score: 640000 },
   { name: 'ODA', score: 310000 },
-  { name: 'RHEA', score: 96300 },
+  { name: 'RHEA', score: 96000 },
 ];
 
 export class Proof {
@@ -42,7 +42,9 @@ export class Proof {
     const calc = bonusArithmetic(stats, game.scoring.multiplier);
     const table = this.tableFor(game.scoring.score);
     const youIndex = table.findIndex((r) => r.you);
-    const rank = youIndex === 0 ? '1ST — TABLE LEADER' : `${ORDINALS[youIndex]} — CHASING ${ORDINALS[youIndex - 1]}`;
+    const rank = youIndex > 4
+      ? `6TH — ${formatScore(table[4].score)} TO ENTER`
+      : youIndex === 0 ? '1ST — TABLE LEADER' : `${ORDINALS[youIndex]} — CHASING ${ORDINALS[youIndex - 1]}`;
 
     ctx.save();
     ctx.fillStyle = 'rgba(0, 4, 10, 0.82)';
@@ -111,6 +113,7 @@ export class Proof {
 
     this.drawTelemetry(ctx, game, stats);
     this.drawArithmetic(ctx, calc);
+    this.drawCrownArithmetic(ctx, game);
     this.drawLadders(ctx, game);
     this.drawHighScores(ctx, game, table, youIndex, rank);
 
@@ -142,7 +145,7 @@ export class Proof {
       ['JELLY HITS', stats.jellies, C.mint],
       ['DROP TARGETS', stats.targets, C.coral],
       ['WHIRL SPINS', stats.spins, C.teal],
-      ['TOP LANES', stats.rollovers, C.green],
+      ['CROWN SHARDS', stats.crown || 0, C.green],
     ];
     const cw = w / 3;
     cells.forEach(([label, value, color], i) => {
@@ -188,27 +191,48 @@ export class Proof {
 
   drawArithmetic(ctx, calc) {
     const x = 86;
-    const y = 482;
+    const y = 478;
     const w = 544;
     ctx.fillStyle = 'rgba(30, 25, 10, 0.55)';
     ctx.strokeStyle = 'rgba(255, 212, 121, 0.55)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, 134, 8);
+    ctx.roundRect(x, y, w, 78, 8);
     ctx.fill();
     ctx.stroke();
-    this.section(ctx, 'BONUS ARITHMETIC — AUDITABLE', x + 16, y + 22);
+    this.section(ctx, 'BONUS ARITHMETIC — AUDITABLE', x + 16, y + 19);
     ctx.fillStyle = 'rgba(234, 255, 255, 0.82)';
-    ctx.font = '700 12px "Courier New", monospace';
-    ctx.fillText(`${calc.formula.split(') = ')[0]})`, x + 16, y + 48);
+    ctx.font = '700 11px "Courier New", monospace';
+    ctx.fillText(`${calc.formula.split(') = ')[0]})`, x + 16, y + 40);
     ctx.fillStyle = C.mint;
-    ctx.fillText(`= ${calc.formula.split(') = ')[1]}`, x + 16, y + 68);
+    ctx.fillText(`= ${calc.formula.split(') = ')[1]}`, x + 16, y + 55);
     ctx.fillStyle = C.gold;
-    ctx.font = '900 26px "Arial Narrow", Arial, sans-serif';
-    ctx.fillText(`BONUS ${formatScore(calc.total)}`, x + 16, y + 102);
-    ctx.fillStyle = 'rgba(234, 255, 255, 0.48)';
+    ctx.font = '900 22px "Arial Narrow", Arial, sans-serif';
+    ctx.fillText(`BONUS ${formatScore(calc.total)}`, x + 16, y + 74);
+  }
+
+  drawCrownArithmetic(ctx, game) {
+    const x = 86;
+    const y = 564;
+    const w = 544;
+    const shards = game.modes.crownComplete ? 3 : game.modes.crownShards;
+    ctx.fillStyle = 'rgba(34, 24, 8, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 212, 121, 0.8)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 90, 8);
+    ctx.fill();
+    ctx.stroke();
+    this.section(ctx, 'FIFTH RUNG — CROWN SHARD ARITHMETIC', x + 16, y + 20);
+    ctx.fillStyle = C.gold;
+    ctx.font = '800 11px "Arial Narrow", Arial, sans-serif';
+    ctx.fillText(`${shards}/3 SHARDS CLAIMED · BANK ${game.modes.crownLit ? 'LIVE' : 'LOCKED'}`, x + 16, y + 42);
+    ctx.fillStyle = C.pearl;
+    ctx.font = '700 13px "Courier New", monospace';
+    ctx.fillText('3 × 150,000 + 750,000 = 1,200,000', x + 16, y + 64);
+    ctx.fillStyle = 'rgba(255, 236, 178, 0.68)';
     ctx.font = '700 8px Arial, sans-serif';
-    ctx.fillText('JELLIES 200 · SPINS 250 · DROP TARGETS 500', x + 16, y + 120);
+    ctx.fillText('THIRD SHARD PAYS 750,000 AND STARTS AN 18s ×5 CROWN RUN', x + 16, y + 81);
   }
 
   drawLadders(ctx, game) {
@@ -240,7 +264,7 @@ export class Proof {
     ctx.font = '700 9px Arial, sans-serif';
     ctx.fillText(`CURRENT ×${game.scoring.multiplier}${game.scoring.multiplier >= 5 ? ' — MAXIMUM' : ''}`, x, 282);
 
-    this.section(ctx, 'DEPTH LADDER — FOUR ZONES', x, 308);
+    this.section(ctx, 'DEPTH LADDER — FIVE ZONES', x, 308);
     ZONES.forEach((zone, i) => {
       const yy = 322 + i * 25;
       const current = i === game.modes.zoneIndex;
@@ -263,9 +287,10 @@ export class Proof {
   drawHighScores(ctx, game, table, youIndex, rank) {
     const x = 686;
     const w = 500;
-    this.section(ctx, 'HIGH SCORES', x, 440);
-    table.forEach((row, i) => {
-      const yy = 458 + i * 24;
+    const shown = table.slice(0, 5);
+    this.section(ctx, 'HIGH SCORES — TOP 5', x, 448);
+    shown.forEach((row, i) => {
+      const yy = 466 + i * 24;
       ctx.fillStyle = row.you ? 'rgba(255, 212, 121, 0.1)' : 'rgba(3, 18, 30, 0.5)';
       ctx.fillRect(x - 4, yy - 15, w, 21);
       if (row.you) {
@@ -289,18 +314,22 @@ export class Proof {
     const you = table[youIndex];
     ctx.fillStyle = C.cyan;
     ctx.font = '800 16px "Arial Narrow", Arial, sans-serif';
-    ctx.fillText(rank, x, 616);
+    ctx.fillText(rank, x, 590);
     ctx.fillStyle = 'rgba(234, 255, 255, 0.62)';
     ctx.font = '700 9px Arial, sans-serif';
-    const ahead = table[youIndex - 1];
-    const behind = table[youIndex + 1];
-    if (ahead && behind) {
-      ctx.fillText(`PASSED ${behind.name} — ${formatScore(behind.score)} · ${formatScore(ahead.score - you.score)} TO ${ahead.name}`, x, 632);
-    } else if (ahead) {
-      ctx.fillText(`${formatScore(ahead.score - you.score)} TO ${ahead.name}`, x, 632);
+    if (youIndex > 4) {
+      ctx.fillText(`BEHIND 5TH ${table[4].name} BY ${formatScore(table[4].score - you.score)}`, x, 606);
+    } else {
+      const ahead = table[youIndex - 1];
+      const behind = table[youIndex + 1];
+      if (ahead && behind) {
+        ctx.fillText(`PASSED ${behind.name} — ${formatScore(behind.score)} · ${formatScore(ahead.score - you.score)} TO ${ahead.name}`, x, 606);
+      } else if (ahead) {
+        ctx.fillText(`${formatScore(ahead.score - you.score)} TO ${ahead.name}`, x, 606);
+      }
     }
     ctx.fillStyle = 'rgba(255, 212, 121, 0.65)';
     ctx.font = '700 9px Arial, sans-serif';
-    ctx.fillText(`TARGET ${formatScore(HIGH_TARGET)} — ${formatScore(Math.max(0, HIGH_TARGET - game.scoring.score))} TO GO`, x, 650);
+    ctx.fillText(`TARGET ${formatScore(HIGH_TARGET)} — ${formatScore(Math.max(0, HIGH_TARGET - game.scoring.score))} TO GO`, x, 624);
   }
 }

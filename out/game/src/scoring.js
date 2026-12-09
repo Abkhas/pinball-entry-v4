@@ -35,6 +35,7 @@ export class Scoring {
       rollovers: 0,
       snaps: 0,
       saves: 0,
+      crown: 0,
       skill: 0,
       maxCombo: 0,
       longestBall: 0,

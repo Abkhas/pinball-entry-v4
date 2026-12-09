@@ -116,10 +116,10 @@ export class Spinner {
     ctx.save();
     ctx.font = '700 10px "Arial Narrow", Arial, sans-serif';
     ctx.fillStyle = 'rgba(84, 247, 255, 0.7)';
-    ctx.textAlign = 'center';
-    ctx.fillText('WHIRLPOOL', x, y + r + 20);
+    ctx.textAlign = 'left';
+    ctx.fillText('WHIRLPOOL', x + r + 14, y + 5);
     ctx.fillStyle = C.gold;
-    ctx.fillText('250 / SPIN', x, y + r + 34);
+    ctx.fillText('250 / SPIN', x + r + 14, y + 19);
     ctx.restore();
   }
 }

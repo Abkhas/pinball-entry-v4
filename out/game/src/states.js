@@ -55,7 +55,7 @@ export class States {
       ctx.save();
       ctx.fillStyle = C.mint;
       ctx.font = '800 10px "Arial Narrow", Arial, sans-serif';
-      centre(ctx, 'ORIGINAL ABYSS TABLE  ·  3 BALLS  ·  4 DEPTHS', cx, 296);
+      centre(ctx,   'ORIGINAL ABYSS TABLE  ·  3 BALLS  ·  5 DEPTHS', cx, 296);
 
       ctx.shadowColor = C.cyan;
       ctx.shadowBlur = 26;

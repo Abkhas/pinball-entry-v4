@@ -65,6 +65,7 @@ export class Renderer {
     game.bumpers.draw(ctx, game);
     game.targets.drawRollovers(ctx);
     game.targets.drawBank(ctx);
+    game.targets.drawCrown(ctx, game);
     game.spinner.draw(ctx);
     game.plunger.draw(ctx, game);
     game.drain.draw(ctx, game);
@@ -167,17 +168,17 @@ export class Renderer {
     const depth = ctx.createLinearGradient(0, PF.top, 0, PF.bottom);
     depth.addColorStop(0, '#0a7f86');
     depth.addColorStop(0.16, '#086575');
-    depth.addColorStop(0.34, '#074b62');
-    depth.addColorStop(0.58, '#053349');
-    depth.addColorStop(0.8, '#031f33');
-    depth.addColorStop(1, '#02101d');
+    depth.addColorStop(0.34, '#086176');
+    depth.addColorStop(0.58, '#07455f');
+    depth.addColorStop(0.8, '#052f49');
+    depth.addColorStop(1, '#042137');
     ctx.fillStyle = depth;
     ctx.fillRect(PF.left, PF.top, PF.right - PF.left, PF.bottom - PF.top);
 
     for (const band of ZONE_BANDS) {
       const g = ctx.createLinearGradient(0, band.y0, 0, band.y1);
       g.addColorStop(0, 'rgba(2, 16, 28, 0)');
-      g.addColorStop(1, 'rgba(2, 8, 18, 0.34)');
+      g.addColorStop(1, 'rgba(2, 8, 18, 0.2)');
       ctx.fillStyle = g;
       ctx.fillRect(PF.left, band.y0, PF.right - PF.left, band.y1 - band.y0);
     }
@@ -185,6 +186,7 @@ export class Renderer {
     this.drawWater(ctx, game);
     this.drawTopArt(ctx, game);
     this.drawRockArt(ctx, game);
+    this.drawLowerReef(ctx, game);
     this.drawMotes(ctx, game);
     this.drawDepthLines(ctx);
 
@@ -318,6 +320,112 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawLowerReef(ctx, game) {
+    ctx.save();
+
+    // the lower table is the lit reef floor, not a void: three broad pools of
+    // current light carry the eye from the spinner down to the crown gems.
+    for (const p of [
+      { x: 404, y: 628, rx: 190, ry: 108, a: 0.16, hue: '84, 247, 255' },
+      { x: 876, y: 628, rx: 190, ry: 108, a: 0.14, hue: '141, 255, 198' },
+      { x: 640, y: 688, rx: 250, ry: 82, a: 0.12, hue: '255, 212, 121' },
+    ]) {
+      const g = ctx.createRadialGradient(p.x, p.y, 8, p.x, p.y, Math.max(p.rx, p.ry));
+      g.addColorStop(0, `rgba(${p.hue}, ${p.a})`);
+      g.addColorStop(0.55, `rgba(${p.hue}, ${p.a * 0.35})`);
+      g.addColorStop(1, `rgba(${p.hue}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // current ridges fanning across the floor
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 7; i++) {
+      const y = 566 + i * 25 + Math.sin(game.clock * 0.4 + i) * 4;
+      ctx.strokeStyle = `rgba(120, 240, 240, ${0.045 - i * 0.003})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(PF.left + 38, y + 12);
+      ctx.bezierCurveTo(430, y - 8, 830, y + 16, PF.right - 34, y - 2);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // rock shelves hugging both lower rails
+    for (const side of [0, 1]) {
+      const s = side === 0 ? 1 : -1;
+      const edge = side === 0 ? PF.left : PF.right;
+      ctx.fillStyle = 'rgba(2, 17, 28, 0.7)';
+      ctx.beginPath();
+      ctx.moveTo(edge, 548);
+      ctx.lineTo(edge + s * 34, 570);
+      ctx.lineTo(edge + s * 22, 610);
+      ctx.lineTo(edge + s * 58, 640);
+      ctx.lineTo(edge + s * 30, 686);
+      ctx.lineTo(edge + s * 46, 730);
+      ctx.lineTo(edge + s * 12, PF.bottom - 6);
+      ctx.lineTo(edge, PF.bottom - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(84, 247, 255, 0.18)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(edge + s * 34, 570);
+      ctx.lineTo(edge + s * 22, 610);
+      ctx.lineTo(edge + s * 58, 640);
+      ctx.stroke();
+
+      // coral fans, thicker and brighter than the old abyss silhouettes
+      for (let i = 0; i < 4; i++) {
+        const bx = edge + s * (58 + i * 14);
+        const by = 626 + i * 24;
+        const h = 40 + i * 13;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(141, 255, 198, 0.27)' : 'rgba(84, 247, 255, 0.24)';
+        ctx.lineWidth = 2 - i * 0.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx - s * 10, by - h * 0.55, bx + s * 6, by - h);
+        ctx.moveTo(bx, by - h * 0.35);
+        ctx.quadraticCurveTo(bx + s * 18, by - h * 0.55, bx + s * 22, by - h * 0.86);
+        ctx.moveTo(bx, by - h * 0.2);
+        ctx.quadraticCurveTo(bx - s * 16, by - h * 0.34, bx - s * 24, by - h * 0.58);
+        ctx.stroke();
+      }
+    }
+
+    // anemone beds: deterministic clusters either side of the drain
+    const BEDS = [
+      [356, 700, 5, '84, 247, 255'], [396, 726, 4, '141, 255, 198'],
+      [462, 712, 3, '255, 212, 121'], [878, 708, 5, '141, 255, 198'],
+      [922, 682, 4, '84, 247, 255'], [834, 730, 3, '255, 212, 121'],
+      [566, 724, 4, '84, 247, 255'], [714, 724, 4, '141, 255, 198'],
+    ];
+    for (const [bx, by, n, hue] of BEDS) {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + game.clock * 0.15;
+        const x = bx + Math.cos(a) * (10 + i * 3);
+        const y = by + Math.sin(a) * 6;
+        ctx.fillStyle = `rgba(${hue}, ${0.4 + 0.16 * Math.sin(game.clock * 1.4 + i)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.8 + (i % 2) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // etched depth numerals between the rails, faint but continuous
+    ctx.fillStyle = 'rgba(141, 255, 198, 0.13)';
+    ctx.font = '700 8px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillText(`${180 + i * 40}m`, 300 + i * 136, 738);
+    }
+    ctx.restore();
+  }
+
   drawMotes(ctx, game) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
@@ -325,7 +433,7 @@ export class Renderer {
       const t = game.clock * m.speed + m.phase;
       const x = m.x + Math.sin(t) * m.drift;
       const y = m.y + Math.cos(t * 0.7) * m.drift * 0.5;
-      const a = (0.18 + 0.18 * Math.sin(t * 2.1)) * (m.y < 400 ? 1 : 0.7);
+      const a = (0.18 + 0.18 * Math.sin(t * 2.1)) * (m.y < 400 ? 1 : 1.15);
       ctx.fillStyle = m.hue > 0.8
         ? `rgba(255, 212, 121, ${a})`
         : m.hue > 0.4
@@ -446,7 +554,8 @@ export class Renderer {
       ctx.save();
       ctx.translate(PF.left + 14, mid);
       ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = i === 0 ? 'rgba(234, 255, 255, 0.45)' : `rgba(141, 255, 198, ${0.34 - i * 0.05})`;
+      const alpha = [0.45, 0.38, 0.33, 0.3, 0.36][i] || 0.3;
+      ctx.fillStyle = i === 0 ? 'rgba(234, 255, 255, 0.45)' : `rgba(141, 255, 198, ${alpha})`;
       ctx.fillText(band.name, 0, 0);
       ctx.restore();
     });
@@ -516,8 +625,8 @@ export class Renderer {
   drawVignette(ctx) {
     const g = ctx.createRadialGradient(640, 390, 220, 640, 400, 780);
     g.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    g.addColorStop(0.75, 'rgba(0, 3, 9, 0.32)');
-    g.addColorStop(1, 'rgba(0, 2, 6, 0.72)');
+    g.addColorStop(0.75, 'rgba(0, 3, 9, 0.2)');
+    g.addColorStop(1, 'rgba(0, 2, 6, 0.52)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
